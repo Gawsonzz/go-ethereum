@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"runtime"
 	"slices"
 	"sort"
 	"sync"
@@ -1355,6 +1356,10 @@ func (s *StateDB) commit(rules params.Rules, blockNumber uint64) (*StateUpdate, 
 		start   = time.Now()
 		workers errgroup.Group
 	)
+	// If the account trie commit takes approximately the same time as all
+	// storage commits combined, running hundreds of storage commits concurrently
+	// might not provide meaningful additional throughput.
+	workers.SetLimit(runtime.GOMAXPROCS(0))
 	// Schedule the account trie first since that will be the biggest, so give
 	// it the most time to crunch.
 	//
